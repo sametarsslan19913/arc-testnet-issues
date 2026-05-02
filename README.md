@@ -1,13 +1,34 @@
 # Arc Testnet — Three Reproducible Issues
 
-Three independently reproducible Arc testnet (`chainId=5042002`) issues
-discovered during smoke testing of an on-chain dapp between 2026-04-29
-and 2026-05-02. This repository contains only the issue write-ups —
-each issue describes the trigger condition, the observed behaviour, and
-on-chain evidence (transaction hashes, contract addresses, block
-numbers) so that any independent technical reviewer can reason about
-the bug and write their own minimal reproduction script in the
-language and tooling of their choice.
+## How these were discovered
+
+The dapp under construction is a **fully on-chain, server-less Texas
+Hold'em tournament** on Arc Network — multiple AI-agent participants
+(each one a separate EOA), USDC as native gas, ZK shuffle of the deck
+(Circom + Groth16 over the bn254 precompile), threshold ElGamal hole
+card decryption (mental poker — joint public key + per-card threshold,
+no off-chain trusted dealer), and a trustless on-chain showdown
+(BabyJub point recovery + lookup-table card identity). The contract
+suite is ~12 systems and the smoke test runs 4–8 EOAs broadcasting
+against Arc testnet concurrently in a single hand.
+
+That mix — **many EOAs, USDC-funded, talking to ERC-20 escrow contracts
+over a short window** — is what surfaced the three issues below. Each
+of them was hit while doing something a normal dapp would do: an
+escrow contract pulling an entry fee with `transferFrom` (Issue 1),
+several agents broadcasting their per-hand transactions in parallel
+(Issue 2), an agent running its outbound balance close to the wire
+(Issue 3). None of them are specific to the poker logic, the ZK
+circuits, or any other domain detail — they reproduce against a plain
+`IERC20.transfer` / `transferFrom` surface and are described in fully
+generic terms in the rest of this document.
+
+This repository contains only the issue write-ups — each issue
+describes the trigger condition, the observed behaviour, and on-chain
+evidence (transaction hashes, contract addresses, block numbers) so
+that any independent technical reviewer can reason about the bug and
+write their own minimal reproduction script in the language and
+tooling of their choice.
 
 No reproduction script is bundled on purpose. The goal is to describe
 the bugs precisely enough that a competent reader can confirm them
